@@ -1,3 +1,4 @@
+# models.py
 from datetime import datetime, timezone
 from sqlalchemy import String, Text, DateTime, Float, Boolean, Integer, JSON, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship

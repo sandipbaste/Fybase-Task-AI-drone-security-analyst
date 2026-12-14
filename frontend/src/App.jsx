@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertTriangle, Bell, Bot, Camera, Check,
   ChevronRight, Clock3, Database, LayoutDashboard,
-  MapPin, RefreshCw, Search, Shield, Truck, Users,
-  Menu, X, ArrowUpRight, CircleDot, Zap, Filter,
-  Video, Sparkles, Eye, Radio, CheckCircle2
+  RefreshCw, Search, Shield, Truck, Menu, X,
+  CircleDot, Zap, Eye, Radio, CheckCircle2,
+  Sparkles
 } from "lucide-react";
 
 import {
@@ -25,6 +25,14 @@ function time(value) {
   });
 }
 
+const NAV_ITEMS = [
+  { label: "Overview", icon: LayoutDashboard, href: "#overview" },
+  { label: "Activity Monitor", icon: Activity, href: "#activity" },
+  { label: "Security Alerts", icon: Bell, href: "#alerts" },
+  { label: "Frame Intelligence", icon: Database, href: "#frames" },
+  { label: "AI Analyst", icon: Bot, href: "#analyst" }
+];
+
 function StatCard({ icon: Icon, label, value, color, subtitle }) {
   const colors = {
     violet: "bg-violet-50 text-violet-600",
@@ -34,7 +42,7 @@ function StatCard({ icon: Icon, label, value, color, subtitle }) {
   };
 
   return (
-    <div className="group rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-100/60">
+    <div className="group rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-100/60">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-500">{label}</p>
@@ -43,9 +51,8 @@ function StatCard({ icon: Icon, label, value, color, subtitle }) {
           </h3>
           <p className="mt-2 text-xs text-slate-400">{subtitle}</p>
         </div>
-
         <div className={`rounded-2xl p-3 ${colors[color]}`}>
-          <Icon size={21} strokeWidth={2} />
+          <Icon size={21} />
         </div>
       </div>
     </div>
@@ -94,6 +101,39 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeSection, setActiveSection] = useState("overview");
+
+  // Detect active section while scrolling
+  useEffect(() => {
+    const sections = NAV_ITEMS
+      .map(item => document.querySelector(item.href))
+      .filter(Boolean);
+
+    if (!sections.length) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              b.intersectionRatio - a.intersectionRatio
+          );
+
+        if (visible.length) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      {
+        rootMargin: "-20% 0px -65% 0px",
+        threshold: [0, 0.1, 0.25, 0.5]
+      }
+    );
+
+    sections.forEach(section => observer.observe(section));
+
+    return () => observer.disconnect();
+  }, []);
 
   async function refresh(search = query) {
     try {
@@ -166,8 +206,8 @@ export default function App() {
 
   const vehicles = useMemo(
     () =>
-      frames.filter((f) =>
-        (f.objects || []).some((x) =>
+      frames.filter(f =>
+        (f.objects || []).some(x =>
           ["truck", "car", "vehicle", "bus", "bike"].includes(
             String(x).toLowerCase()
           )
@@ -176,15 +216,19 @@ export default function App() {
     [frames]
   );
 
-  const openAlerts = alerts.filter((a) => a.status === "open").length;
+  const openAlerts = alerts.filter(a => a.status === "open").length;
 
-  const navItems = [
-    { label: "Overview", icon: LayoutDashboard, href: "#overview" },
-    { label: "Activity Monitor", icon: Activity, href: "#activity" },
-    { label: "Security Alerts", icon: Bell, href: "#alerts" },
-    { label: "Frame Intelligence", icon: Database, href: "#frames" },
-    { label: "AI Analyst", icon: Bot, href: "#analyst" }
-  ];
+  function navigateTo(item) {
+    setActiveSection(item.href.replace("#", ""));
+    setMobileMenu(false);
+    document.querySelector(item.href)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  const inputClass =
+    "w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all duration-200 hover:border-violet-300 focus:border-violet-600 focus:bg-white focus:ring-4 focus:ring-violet-100 focus:shadow-md focus:shadow-violet-100";
 
   return (
     <div className="min-h-screen bg-[#F8F8FC] text-slate-800">
@@ -224,28 +268,45 @@ export default function App() {
           </p>
 
           <nav className="space-y-1">
-            {navItems.map((item, index) => {
+            {NAV_ITEMS.map(item => {
               const Icon = item.icon;
+              const active = activeSection === item.href.replace("#", "");
 
               return (
-                <a
+                <button
                   key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileMenu(false)}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                    index === 0
+                  onClick={() => navigateTo(item)}
+                  className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all duration-200 ${
+                    active
                       ? "bg-violet-600 text-white shadow-lg shadow-violet-200"
                       : "text-slate-500 hover:bg-violet-50 hover:text-violet-700"
                   }`}
                 >
-                  <Icon size={18} />
-                  {item.label}
+                  <Icon
+                    size={18}
+                    className={`transition-transform duration-200 ${
+                      active ? "scale-110" : "group-hover:scale-110"
+                    }`}
+                  />
+
+                  <span>{item.label}</span>
+
                   {item.label === "Security Alerts" && openAlerts > 0 && (
-                    <span className="ml-auto rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                    <span
+                      className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-rose-100 text-rose-600"
+                      }`}
+                    >
                       {openAlerts}
                     </span>
                   )}
-                </a>
+
+                  {active && (
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white" />
+                  )}
+                </button>
               );
             })}
           </nav>
@@ -287,7 +348,7 @@ export default function App() {
         />
       )}
 
-      {/* MAIN CONTENT */}
+      {/* MAIN */}
       <div className="min-h-screen lg:pl-[260px]">
 
         {/* TOP NAVBAR */}
@@ -320,7 +381,7 @@ export default function App() {
               onClick={() => refresh()}
               disabled={loading || busy}
               title="Refresh dashboard"
-              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-50"
+              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-50"
             >
               <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
             </button>
@@ -337,7 +398,7 @@ export default function App() {
         <main className="mx-auto max-w-[1600px] space-y-7 px-5 py-7 md:px-8 md:py-9">
 
           {/* HERO */}
-          <section id="overview" className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-violet-600 to-indigo-700 p-6 text-white shadow-xl shadow-violet-100 md:p-9">
+          <section id="overview" className="scroll-mt-28 relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-violet-600 to-indigo-700 p-6 text-white shadow-xl shadow-violet-100 md:p-9">
             <div className="pointer-events-none absolute -right-10 -top-24 h-72 w-72 rounded-full border-[35px] border-white/10" />
             <div className="pointer-events-none absolute -bottom-36 right-52 h-72 w-72 rounded-full bg-white/5 blur-2xl" />
 
@@ -370,13 +431,13 @@ export default function App() {
                     <ChevronRight size={16} />
                   </button>
 
-                  <a
-                    href="#activity"
+                  <button
+                    onClick={() => navigateTo(NAV_ITEMS[1])}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
                   >
                     <Eye size={17} />
                     View Activity
-                  </a>
+                  </button>
                 </div>
               </div>
 
@@ -412,40 +473,15 @@ export default function App() {
 
           {/* STATS */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              icon={Camera}
-              label="Indexed Frames"
-              value={dashboard?.total_frames}
-              color="violet"
-              subtitle="Total frames stored"
-            />
-            <StatCard
-              icon={Bell}
-              label="Total Alerts"
-              value={dashboard?.total_alerts}
-              color="rose"
-              subtitle="Security events detected"
-            />
-            <StatCard
-              icon={AlertTriangle}
-              label="Open Alerts"
-              value={dashboard?.open_alerts}
-              color="blue"
-              subtitle="Require review"
-            />
-            <StatCard
-              icon={Truck}
-              label="Vehicle Frames"
-              value={vehicles}
-              color="emerald"
-              subtitle="In current search results"
-            />
+            <StatCard icon={Camera} label="Indexed Frames" value={dashboard?.total_frames} color="violet" subtitle="Total frames stored" />
+            <StatCard icon={Bell} label="Total Alerts" value={dashboard?.total_alerts} color="rose" subtitle="Security events detected" />
+            <StatCard icon={AlertTriangle} label="Open Alerts" value={dashboard?.open_alerts} color="blue" subtitle="Require review" />
+            <StatCard icon={Truck} label="Vehicle Frames" value={vehicles} color="emerald" subtitle="In current search results" />
           </section>
 
-          {/* ACTIVITY + ALERTS */}
+          {/* ACTIVITY AND ALERTS */}
           <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
 
-            {/* ACTIVITY */}
             <div id="activity" className="scroll-mt-28 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
               <SectionTitle
                 icon={Activity}
@@ -459,12 +495,9 @@ export default function App() {
               />
 
               <div className="space-y-3">
-                {recentFrames.slice(0, 6).map((f) => (
-                  <div
-                    key={f.id}
-                    className="group flex gap-4 rounded-xl border border-slate-100 p-4 transition-all duration-200 hover:border-violet-200 hover:bg-violet-50/40"
-                  >
-                    <div className="h-fit rounded-xl bg-violet-50 p-3 text-violet-600 transition group-hover:bg-violet-100">
+                {recentFrames.slice(0, 6).map(f => (
+                  <div key={f.id} className="group flex gap-4 rounded-xl border border-slate-100 p-4 transition-all duration-200 hover:border-violet-200 hover:bg-violet-50/40">
+                    <div className="h-fit rounded-xl bg-violet-50 p-3 text-violet-600 group-hover:bg-violet-100">
                       <Camera size={19} />
                     </div>
 
@@ -484,11 +517,8 @@ export default function App() {
                       </p>
 
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {(f.objects || []).map((o) => (
-                          <span
-                            key={o}
-                            className="rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-600"
-                          >
+                        {(f.objects || []).map(o => (
+                          <span key={o} className="rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-600">
                             {o}
                           </span>
                         ))}
@@ -498,16 +528,11 @@ export default function App() {
                 ))}
 
                 {!recentFrames.length && (
-                  <EmptyState
-                    icon={Camera}
-                    title="No activity available"
-                    description="Run the demo analysis to populate recent frame events."
-                  />
+                  <EmptyState icon={Camera} title="No activity available" description="Run the demo analysis to populate recent frame events." />
                 )}
               </div>
             </div>
 
-            {/* ALERTS */}
             <div id="alerts" className="scroll-mt-28 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
               <SectionTitle
                 icon={AlertTriangle}
@@ -521,47 +546,32 @@ export default function App() {
               />
 
               <div className="space-y-3">
-                {alerts.slice(0, 6).map((a) => (
-                  <div
-                    key={a.id}
-                    className="rounded-xl border border-rose-100/80 bg-gradient-to-br from-white to-rose-50/40 p-4 transition hover:shadow-md hover:shadow-rose-100/40"
-                  >
+                {alerts.slice(0, 6).map(a => (
+                  <div key={a.id} className="rounded-xl border border-rose-100/80 bg-gradient-to-br from-white to-rose-50/40 p-4 transition hover:shadow-md hover:shadow-rose-100/40">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <div className="rounded-lg bg-rose-100 p-2 text-rose-600">
                           <AlertTriangle size={16} />
                         </div>
-                        <h4 className="text-sm font-semibold text-slate-800">
-                          {a.title}
-                        </h4>
+                        <h4 className="text-sm font-semibold text-slate-800">{a.title}</h4>
                       </div>
-
-                      <span className="rounded-md bg-rose-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-rose-600">
+                      <span className="rounded-md bg-rose-100 px-2 py-1 text-[9px] font-bold uppercase text-rose-600">
                         {a.severity}
                       </span>
                     </div>
 
-                    <p className="mt-3 text-xs leading-5 text-slate-500">
-                      {a.message}
-                    </p>
+                    <p className="mt-3 text-xs leading-5 text-slate-500">{a.message}</p>
 
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-rose-100 pt-3">
-                      <span className="text-[10px] text-slate-400">
-                        {time(a.created_at)}
-                      </span>
+                      <span className="text-[10px] text-slate-400">{time(a.created_at)}</span>
 
                       {a.status === "open" ? (
-                        <button
-                          onClick={() => ack(a.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-violet-700"
-                        >
-                          <Check size={13} />
-                          Acknowledge
+                        <button onClick={() => ack(a.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-violet-700">
+                          <Check size={13} /> Acknowledge
                         </button>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                          <CheckCircle2 size={14} />
-                          Acknowledged
+                          <CheckCircle2 size={14} /> Acknowledged
                         </span>
                       )}
                     </div>
@@ -569,11 +579,7 @@ export default function App() {
                 ))}
 
                 {!alerts.length && (
-                  <EmptyState
-                    icon={Shield}
-                    title="All clear"
-                    description="No security alerts have been recorded."
-                  />
+                  <EmptyState icon={Shield} title="All clear" description="No security alerts have been recorded." />
                 )}
               </div>
             </div>
@@ -592,24 +598,18 @@ export default function App() {
               }
             />
 
-            <form
-              onSubmit={searchFrames}
-              className="mb-5 flex flex-col gap-2 sm:flex-row"
-            >
+            <form onSubmit={searchFrames} className="mb-5 flex flex-col gap-3 sm:flex-row">
               <div className="relative flex-1">
-                <Search
-                  size={17}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+                <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-violet-500" />
                 <input
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={e => setQuery(e.target.value)}
                   placeholder="Search person, truck, car, gate..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-50"
+                  className={`${inputClass} pl-11`}
                 />
               </div>
 
-              <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700">
+              <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-violet-100 transition hover:-translate-y-0.5 hover:bg-violet-700">
                 <Search size={16} />
                 Search Frames
               </button>
@@ -628,38 +628,22 @@ export default function App() {
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                  {frames.map((f) => (
-                    <tr
-                      key={f.id}
-                      className="transition hover:bg-violet-50/40"
-                    >
-                      <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">
-                        {time(f.captured_at)}
-                      </td>
-
+                  {frames.map(f => (
+                    <tr key={f.id} className="transition hover:bg-violet-50/40">
+                      <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{time(f.captured_at)}</td>
                       <td className="px-4 py-4">
                         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700">
                           {f.event_type || "General"}
                         </span>
                       </td>
-
                       <td className="px-4 py-4">
                         <div className="flex flex-wrap gap-1">
-                          {(f.objects || []).map((o) => (
-                            <span
-                              key={o}
-                              className="rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-600"
-                            >
-                              {o}
-                            </span>
+                          {(f.objects || []).map(o => (
+                            <span key={o} className="rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{o}</span>
                           ))}
                         </div>
                       </td>
-
-                      <td className="max-w-sm px-4 py-4 text-xs leading-5 text-slate-500">
-                        {f.description}
-                      </td>
-
+                      <td className="max-w-sm px-4 py-4 text-xs leading-5 text-slate-500">{f.description}</td>
                       <td className="whitespace-nowrap px-4 py-4 text-xs font-medium text-slate-600">
                         {f.altitude_m ?? "—"} m
                       </td>
@@ -669,11 +653,7 @@ export default function App() {
               </table>
 
               {!frames.length && (
-                <EmptyState
-                  icon={Database}
-                  title="No matching frames"
-                  description="Try a different search term or run the demo scenario."
-                />
+                <EmptyState icon={Database} title="No matching frames" description="Try a different search term or run the demo scenario." />
               )}
             </div>
           </section>
@@ -681,7 +661,6 @@ export default function App() {
           {/* AI ANALYST */}
           <section id="analyst" className="scroll-mt-28 overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm">
             <div className="grid lg:grid-cols-[1fr_1.2fr]">
-
               <div className="bg-gradient-to-br from-violet-700 to-indigo-700 p-7 text-white md:p-9">
                 <div className="mb-5 inline-flex rounded-2xl bg-white/15 p-3">
                   <Bot size={26} />
@@ -709,21 +688,21 @@ export default function App() {
 
               <div className="p-6 md:p-9">
                 <form onSubmit={ask}>
-                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                  <label className="mb-2 block text-xs font-bold text-slate-700">
                     Your question
                   </label>
 
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="flex flex-col gap-3 sm:flex-row">
                     <input
                       value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
+                      onChange={e => setQuestion(e.target.value)}
                       placeholder="e.g. Show all truck events"
-                      className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-50"
+                      className={inputClass}
                     />
 
                     <button
                       disabled={busy}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-50"
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-violet-100 transition hover:-translate-y-0.5 hover:bg-violet-700 disabled:opacity-50"
                     >
                       {busy ? "Thinking..." : "Ask Analyst"}
                       <ChevronRight size={17} />
@@ -742,11 +721,11 @@ export default function App() {
                       "What objects were detected?",
                       "Show all person events",
                       "Summarize today's activity"
-                    ].map((q) => (
+                    ].map(q => (
                       <button
                         key={q}
                         onClick={() => setQuestion(q)}
-                        className="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-medium text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+                        className="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-medium text-slate-600 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
                       >
                         {q}
                       </button>
@@ -755,7 +734,7 @@ export default function App() {
                 </div>
 
                 {answer && (
-                  <div className="mt-6 rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+                  <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
                     <div className="mb-2 flex items-center gap-2 text-xs font-bold text-violet-700">
                       <Sparkles size={15} />
                       AI Analyst Response
@@ -777,6 +756,7 @@ export default function App() {
               Prototype environment · Simulated telemetry
             </div>
           </footer>
+
         </main>
       </div>
     </div>
