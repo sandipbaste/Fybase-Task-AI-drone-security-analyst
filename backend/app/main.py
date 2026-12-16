@@ -1,31 +1,41 @@
-# main.py
 
 from datetime import datetime, timezone
+
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+
 from .config import settings
 from .database import Base, engine, get_db
 from .models import Alert
 from .schemas import FrameIn, FrameOut, AlertOut, AskRequest
 from .services import ingest, list_frames, list_alerts, dashboard_data
 
-app = FastAPI(title="Drone Security Analyst API", version="1.0.0")
+
+app = FastAPI(
+    title="Drone Security Analyst API",
+    version="1.0.0"
+)
+
+
+# CORS CONFIGURATION
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-def startup():
-    Base.metadata.create_all(bind=engine)
+
+@app.get("/")
+def root():
+    return {"message": "Drone Security Analyst API is running"}
+
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "drone-security-analyst"}
+    return {"status": "healthy"}
+
 
 @app.get("/api/dashboard")
 def dashboard(db: Session = Depends(get_db)):
