@@ -9,6 +9,7 @@ from .database import Base, engine, get_db
 from .models import Alert
 from .schemas import FrameIn, FrameOut, AlertOut, AskRequest
 from .services import ingest, list_frames, list_alerts, dashboard_data
+from sqlalchemy.orm import Session
 
 
 app = FastAPI(
